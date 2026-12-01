@@ -1,0 +1,1 @@
+ALTER TABLE "TravelPackage" ADD COLUMN "gallery" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

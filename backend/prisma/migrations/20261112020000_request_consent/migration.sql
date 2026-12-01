@@ -1,0 +1,1 @@
+ALTER TABLE "Request" ADD COLUMN "consentedAt" TIMESTAMP(3);
