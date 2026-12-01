@@ -1,0 +1,15 @@
+export const destinationGalleries: Record<string, string[]> = {
+  barcelone: ['/images/destinations/barcelone-quartier-gothique.webp'],
+  grenade: ['/images/destinations/grenade-alhambra.webp'],
+  agadir: ['/images/destinations/agadir-kasbah.webp'],
+  casablanca: ['/images/destinations/casablanca-centre.webp'],
+  chefchaouen: ['/images/destinations/chefchaouen-ruelle.webp'],
+  marrakech: ['/images/destinations/marrakech-koutoubia.webp'],
+  rabat: ['/images/destinations/rabat-oudayas.webp'],
+  fes: ['/images/destinations/fes-medina.jpg'],
+  essaouira: ['/images/destinations/essaouira.jpg'],
+  lisbonne: ['/images/destinations/lisbonne.jpg'],
+  italie: ['/images/destinations/italie-cinque-terre.webp'],
+  istanbul: ['/images/destinations/istanbul-bosphore.webp'],
+  dolomites: ['/images/destinations/dolomites-paysage.webp'],
+}

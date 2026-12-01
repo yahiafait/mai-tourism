@@ -1,0 +1,73 @@
+name: MAI Tourisme CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Backend types and unit tests
+        working-directory: backend
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npx prisma generate
+          npm run lint
+          npm test
+      - name: Frontend types, tests and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npm run lint
+          npm test
+          npm run build
+
+  integration:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Generate disposable QA credentials
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "DEMO_ADMIN_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+          echo "DEMO_CLIENT_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+      - name: Start isolated QA stack
+        run: docker compose -f compose.qa.yml up -d --build
+      - name: Seed QA database
+        run: docker compose -f compose.qa.yml exec -T api npm run seed
+      - name: API integration tests
+        run: docker compose -f compose.qa.yml exec -T api npm run test:e2e
+      - name: Site HTTP tests
+        working-directory: frontend
+        env:
+          TEST_WEB_URL: http://localhost:18080
+        run: |
+          npm ci
+          npm run test:e2e
+      - name: Stop QA stack
+        if: always()
+        run: docker compose -f compose.qa.yml down --remove-orphans

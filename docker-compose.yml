@@ -1,0 +1,58 @@
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mai
+      POSTGRES_DB: mai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://mai:${POSTGRES_PASSWORD}@db:5432/mai
+      TRUST_PROXY: "1"
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-MAI Tourisme <no-reply@mai.local>}
+      CONTACT_NOTIFICATION_TO: ${CONTACT_NOTIFICATION_TO:-}
+      DUFFEL_ACCESS_TOKEN: ${DUFFEL_ACCESS_TOKEN:-}
+      SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
+      FLIGHT_LIVE_SEARCH_ENABLED: ${FLIGHT_LIVE_SEARCH_ENABLED:-0}
+      FLIGHT_MONTHLY_SEARCH_CAP: ${FLIGHT_MONTHLY_SEARCH_CAP:-100}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+      DEMO_CLIENT_PASSWORD: ${DEMO_CLIENT_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
+    environment:
+      API_INTERNAL_ORIGIN: http://api:3000
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:8080:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  postgres:

@@ -1,0 +1,350 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  CLIENT
+  AGENT
+  ADMIN
+}
+enum Status {
+  NOUVEAU
+  EN_COURS
+  CONFIRME
+  ANNULE
+  TRAITE
+}
+enum PaymentMethod {
+  ESPECES
+  CARTE
+  VIREMENT
+}
+enum PaymentStatus {
+  EN_ATTENTE
+  REUSSI
+  ECHOUE
+  REMBOURSE
+}
+enum Kind {
+  CONTACT
+  DEVIS
+  BILLETTERIE
+  RESERVATION
+}
+enum Priority {
+  BASSE
+  NORMALE
+  HAUTE
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  phone String @default("")
+  password String
+  role Role @default(CLIENT)
+  verified Boolean @default(false)
+  createdAt DateTime @default(now())
+  sessions RefreshToken[]
+  requests Request[] @relation("client")
+  assignments Request[] @relation("agent")
+  challenges Challenge[]
+  clientNotes ClientNote[] @relation("clientNotes")
+  notifications Notification[]
+}
+model Challenge {
+  hash String @id
+  kind String
+  expires DateTime
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId])
+}
+model RefreshToken {
+  hash String @id
+  expires DateTime
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId])
+}
+model Destination {
+  id String @id @default(uuid())
+  slug String @unique
+  title String
+  country String
+  region String @default("")
+  description String
+  image String
+  gallery String[] @default([])
+  highlights String @default("")
+  practicalInfo String @default("")
+  published Boolean @default(false)
+  archived Boolean @default(false)
+  seoTitle String @default("")
+  seoDescription String @default("")
+  packages TravelPackage[]
+  requests Request[]
+}
+model TravelPackage {
+  id String @id @default(uuid())
+  slug String @unique
+  title String
+  description String
+  image String
+  gallery String[] @default([])
+  service String
+  price Int
+  days Int
+  capacity Int
+  featured Boolean @default(false)
+  published Boolean @default(false)
+  views Int @default(0)
+  departure DateTime?
+  discount Int @default(0)
+  hotel String @default("")
+  conditions String @default("")
+  inclusions String @default("")
+  exclusions String @default("")
+  itinerary String @default("")
+  destinationId String
+  destination Destination @relation(fields:[destinationId], references:[id])
+  requests Request[]
+  departures Departure[]
+  @@index([destinationId])
+  @@index([published,featured,title,id])
+}
+model CruiseOffer {
+  id String @id @default(uuid())
+  slug String @unique
+  title String
+  description String
+  image String
+  gallery String[] @default([])
+  destination String
+  departurePort String
+  arrivalPort String @default("")
+  company String
+  ship String @default("")
+  durationDays Int
+  departureDates String[] @default([])
+  maxTravelers Int?
+  price Int?
+  promotionText String @default("")
+  itinerary String[] @default([])
+  cabinTypes String[] @default([])
+  inclusions String @default("")
+  exclusions String @default("")
+  conditions String @default("")
+  featured Boolean @default(false)
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  requests Request[]
+  @@index([published,featured,destination])
+  @@index([company])
+}
+model Departure {
+  id String @id @default(uuid())
+  packageId String
+  package TravelPackage @relation(fields:[packageId],references:[id],onDelete:Restrict)
+  date DateTime
+  capacity Int
+  published Boolean @default(false)
+  requests Request[]
+  @@unique([packageId,date])
+  @@unique([id,packageId])
+  @@index([packageId,published,date])
+}
+model Request {
+  id String @id @default(uuid())
+  kind Kind
+  status Status @default(NOUVEAU)
+  priority Priority @default(NORMALE)
+  name String
+  email String
+  phone String
+  service String
+  message String
+  consentedAt DateTime?
+  details Json @default("{}")
+  notes String @default("")
+  seats Int @default(1)
+  unitPrice Int?
+  treatedAt DateTime?
+  sourceQuoteId String? @unique
+  sourceQuote Request? @relation("conversion",fields:[sourceQuoteId],references:[id],onDelete:SetNull)
+  convertedReservation Request? @relation("conversion")
+  payments Payment[]
+  activities RequestActivity[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  clientId String?
+  client User? @relation("client",fields:[clientId], references:[id])
+  agentId String?
+  agent User? @relation("agent",fields:[agentId], references:[id])
+  destinationId String?
+  destination Destination? @relation(fields:[destinationId], references:[id])
+  packageId String?
+  package TravelPackage? @relation(fields:[packageId], references:[id])
+  cruiseId String?
+  cruise CruiseOffer? @relation(fields:[cruiseId], references:[id])
+  departureId String?
+  departure Departure? @relation(fields:[departureId,packageId],references:[id,packageId],onDelete:Restrict)
+  @@index([kind,createdAt])
+  @@index([clientId,createdAt])
+  @@index([agentId,status])
+  @@index([status,createdAt])
+  @@index([destinationId])
+  @@index([packageId,departureId,kind,status])
+  @@index([departureId])
+  @@index([cruiseId])
+}
+model FlightSearch {
+  id String @id @default(uuid())
+  createdAt DateTime @default(now())
+  origin String
+  destination String
+  departureDate String
+  returnDate String?
+  passengers Int
+  cabin String
+  provider String
+  resultCount Int @default(0)
+  cached Boolean @default(false)
+  error Boolean @default(false)
+  @@index([createdAt])
+  @@index([origin,destination])
+}
+
+model RequestActivity {
+  id String @id @default(uuid())
+  requestId String
+  request Request @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  actorId String
+  action String
+  beforeStatus Status?
+  afterStatus Status?
+  note String @default("")
+  createdAt DateTime @default(now())
+  @@index([requestId,createdAt])
+}
+model Notification {
+  id String @id @default(uuid())
+  recipientId String
+  recipient User @relation(fields:[recipientId],references:[id],onDelete:Cascade)
+  eventKey String
+  type String
+  title String
+  message String
+  titleEn String @default("")
+  messageEn String @default("")
+  requestId String?
+  request Request? @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  @@unique([recipientId,eventKey])
+  @@index([recipientId,readAt,createdAt])
+}
+model EmailDelivery {
+  id String @id @default(uuid())
+  eventKey String @unique
+  recipient String
+  subject String
+  body String
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedUntil DateTime?
+  lastError String @default("")
+  sentAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([status,nextAttemptAt])
+}
+model ClientNote {
+  id String @id @default(uuid())
+  clientId String
+  client User @relation("clientNotes",fields:[clientId],references:[id],onDelete:Cascade)
+  authorId String
+  text String
+  createdAt DateTime @default(now())
+  @@index([clientId,createdAt])
+}
+model SiteContent {
+  key String @id
+  draft Json
+  published Json?
+  updatedAt DateTime @updatedAt
+  publishedAt DateTime?
+}
+model ContentTranslation {
+  id String @id @default(uuid())
+  kind String
+  entityId String
+  locale String
+  draft Json
+  published Json?
+  updatedAt DateTime @updatedAt
+  publishedAt DateTime?
+  @@unique([kind,entityId,locale])
+  @@index([kind,locale,entityId])
+}
+model Payment {
+  id String @id @default(uuid())
+  requestId String
+  request Request @relation(fields:[requestId],references:[id],onDelete:Restrict)
+  amount Int
+  method PaymentMethod
+  status PaymentStatus @default(EN_ATTENTE)
+  createdAt DateTime @default(now())
+  @@index([requestId])
+  @@index([status,createdAt])
+}
+model Article {
+  id String @id @default(uuid())
+  slug String @unique
+  title String
+  description String
+  body String
+  image String
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model NewsletterSubscriber {
+  email String @id
+  createdAt DateTime @default(now())
+  consentedAt DateTime?
+  unsubscribeHash String? @unique
+  source String @default("home")
+}
+model AuditLog {
+  id String @id @default(uuid())
+  actorId String
+  action String
+  target String
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+model Media {
+  id String @id @default(uuid())
+  mime String
+  bytes Bytes
+  filename String
+  createdAt DateTime @default(now())
+}
+model Faq {
+  id String @id @default(uuid())
+  title String
+  description String
+  service String
+  published Boolean @default(false)
+}
+model Testimonial {
+  id String @id @default(uuid())
+  title String
+  description String
+  published Boolean @default(false)
+}
