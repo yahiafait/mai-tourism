@@ -10,6 +10,7 @@ import {AdminLayout} from './admin-layout'
 import {AdminDashboard} from './admin-dashboard'
 import {AdminCruises} from './admin-cruises'
 import './admin.css'
+import './admin-theme.css'
 
 export function Admin() {
  const location=useLocation()

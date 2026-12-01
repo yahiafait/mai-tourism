@@ -1,0 +1,31 @@
+/* The management area carries the same MAI palette with a quieter working surface. */
+.admin-shell{--admin-ink:#172a35;--admin-muted:#63737b;--admin-border:#dce4e6;background:#f5f7f8}
+.admin-sidebar{background:#10232e;color:#e8f0f1}
+.admin-brand{min-height:76px;border-bottom-color:#ffffff1e}
+.admin-brand img{width:158px}
+.admin-workspace-label,.admin-nav-group>p{color:#a8bec7;letter-spacing:.13em}
+.admin-nav-group a{border-radius:7px;color:#cbdce0;font-weight:600}
+.admin-nav-group a:hover{background:#ffffff18}
+.admin-nav-group a.active{background:#0c7595;box-shadow:none;color:#fff}
+.admin-nav-badge{background:#c7e7ef;color:#0a384b}
+.admin-avatar,.admin-topbar-avatar{border-radius:8px;background:#d8edf2;color:#075f7b}
+.admin-topbar{background:#ffffffed;border-bottom:1px solid var(--admin-border);backdrop-filter:blur(14px)}
+.admin-topbar-heading span{color:#087ca0}
+.admin-global-search{border-color:var(--admin-border);border-radius:7px;background:#f8fafb}
+.admin-content{background:#f5f7f8}
+.admin-breadcrumb{color:#718189}
+.adminbody h1{font-weight:700;letter-spacing:-.055em}
+.adminbody .panel,.admin-dashboard-card,.admin-kpi,.admin-request-card,.admin-media-card,.admin-cruise-card{border-color:var(--admin-border);border-radius:10px;box-shadow:none}
+.adminbody .table-scroll{border-radius:10px}
+.adminbody th{background:#edf3f5;color:#3d5e6d}
+.adminbody tbody tr:hover{background:#f4f9fa}
+.admin-kpi-icon{border-radius:7px;background:#e0f0f4;color:#087ca0}
+.admin-kpi-link,.admin-card-heading a,.admin-search-grid p a{color:#075f7b}
+.admin-ranked-track>span{background:#087ca0}
+.admin-list-heading>div,.admin-presets button{background:#e9f2f4}
+.admin-list-heading button.active{color:#075f7b}
+.admin-auth{background:linear-gradient(140deg,#e5eef1,#f8faf9 60%)}
+.admin-auth .panel{border:1px solid var(--admin-border);border-radius:12px;box-shadow:0 24px 55px #0a26351c}
+.adminbody .btn{background:#087ca0;color:#fff}
+.adminbody .btn:hover:not(:disabled){background:#075f7b}
+@media(max-width:900px){.admin-sidebar{background:#10232e}.admin-mobile-menu{background:#e7f1f4;color:#173447}}
