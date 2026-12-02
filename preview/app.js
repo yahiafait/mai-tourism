@@ -1,4 +1,9 @@
-const images = 'images/';
+const basePath = new URL('.', document.currentScript.src).pathname;
+const images = basePath + 'images/';
+const routeUrl = route => basePath + route.replace(/^\//, '');
+const currentRoute = () => '/' + decodeURI(location.pathname.slice(basePath.length)).replace(/^\/+|\/+$/g, '');
+function linkRoutes(root=document){root.querySelectorAll('a[href^="#/"]').forEach(link=>{link.href=routeUrl(link.getAttribute('href').slice(1))})}
+function navigate(route){history.pushState(null,'',routeUrl(route));render()}
 const destinations = [
   {slug:'agadir',name:'Agadir',country:'Maroc',image:'destinations/agadir.webp',line:'L’Atlantique, la lumière du Sud et les paysages du Souss-Massa.',type:'maroc'},
   {slug:'grenade',name:'Grenade',country:'Espagne',image:'destinations/grenade.webp',line:'Patrimoine andalou, jardins et panoramas de la Sierra Nevada.',type:'europe'},
@@ -34,20 +39,27 @@ function about(){return `<section class="page-hero about-hero"><div class="wrap"
 
 function contact(){return `<section class="page-hero"><div class="wrap"><p class="eyebrow">MAI TOURISME / CONTACT</p><h1>Parlons de votre prochain voyage.</h1><p>Une question, une destination en tête ou un itinéraire à construire ? Écrivez à l’agence.</p></div></section><section class="wrap contact-layout"><div><p class="eyebrow">NOUS TROUVER</p><h2>À Casablanca, proches de vos projets.</h2><p>25 bis Boulevard Rachidi<br>Casablanca, Maroc</p><a class="button" href="mailto:maitourisme@mai.cpm.ma">Écrire à l’agence ↗</a></div><div class="contact-image"><img src="${images}destinations/casablanca.webp" alt="Casablanca" loading="lazy"></div></section>`}
 
+function staticPage(label,title,description,image='mai-agence.webp'){return `<section class="page-hero"><div class="wrap"><p class="eyebrow">MAI TOURISME / ${label}</p><h1>${title}</h1><p>${description}</p></div></section><section class="wrap detail-body"><div><p class="eyebrow">VOTRE PROJET</p><h2>Parlons de votre voyage.</h2><p>Cette présentation sur GitHub Pages montre nos services. Pour une demande personnalisée, contactez directement l’agence.</p><a class="button" href="#/contact">Contacter l’agence <span aria-hidden="true">↗</span></a></div><img src="${images+image}" alt="" loading="lazy"></section>`}
+function news(){return `<section class="page-hero"><div class="wrap"><p class="eyebrow">MAI TOURISME / ACTUALITÉS</p><h1>Actualités et inspirations.</h1><p>Retrouvez les idées de voyage et les nouvelles de l’agence.</p></div></section><section class="wrap section"><p>Les articles publiés sont disponibles dans l’application connectée. Pour préparer votre prochain départ, explorez nos destinations.</p><a class="button" href="#/destinations">Découvrir les destinations <span aria-hidden="true">↗</span></a></section>`}
+
 function render(){
-  const route=(location.hash.slice(1)||'/').split('?')[0];
+  const route=currentRoute();
   const slug=route.startsWith('/destinations/')?route.split('/')[2]:null;
   const destination=destinations.find(d=>d.slug===slug);
-  main.innerHTML=route==='/'?home():route==='/destinations'?catalogue():destination?detail(destination):route==='/offres'?offers():route==='/billetterie'?flights():route==='/presentation'?about():route==='/contact'?contact():`<section class="page-hero"><div class="wrap"><h1>Page introuvable</h1><a class="button" href="#/">Retour à l’accueil</a></div></section>`;
-  document.title=(destination?destination.name:({ '/':'Le voyage, à votre mesure','/destinations':'Destinations','/offres':'Voyages','/billetterie':'Billetterie','/presentation':'Notre agence','/contact':'Contact'})[route]||'MAI Tourisme')+' | MAI Tourisme';
-  document.querySelectorAll('.site-nav a').forEach(a=>a.classList.toggle('is-active',a.getAttribute('href')==='#'+route));
+  main.innerHTML=route==='/'?home():route==='/destinations'?catalogue():destination?detail(destination):route==='/offres'?offers():route==='/billetterie'?flights():route==='/presentation'?about():route==='/contact'?contact():route==='/actualites'?news():route==='/voyages'?staticPage('VOYAGES','Des voyages à votre mesure.','Circuits, séjours et itinéraires construits selon vos envies.','destinations/italie-cinque-terre.webp'):route==='/hadj-omra'?staticPage('HADJ ET OMRA','Voyagez l’esprit serein.','Un accompagnement pour préparer chaque étape de votre pèlerinage.','services/hadj-omra.webp'):route==='/evenementiel'?staticPage('ÉVÉNEMENTIEL','Vos événements nous rassemblent.','Congrès, séminaires et déplacements professionnels organisés avec l’agence.'):route==='/croisieres'?staticPage('VOYAGES MARITIMES','Prenez le large.','Découvrez les possibilités de voyage en mer avec nos conseillers.','services/croisiere-hero.webp'):route==='/devis'?staticPage('DEVIS','Imaginons votre prochain voyage.','Décrivez votre projet à notre équipe pour obtenir une proposition personnalisée.'): `<section class="page-hero"><div class="wrap"><h1>Page introuvable</h1><a class="button" href="#/">Retour à l’accueil</a></div></section>`;
+  document.title=(destination?destination.name:({ '/':'Le voyage, à votre mesure','/destinations':'Destinations','/offres':'Offres et promotions','/billetterie':'Billetterie','/presentation':'Présentation','/actualites':'Actualités','/contact':'Contact','/voyages':'Voyages','/hadj-omra':'Hadj et Omra','/evenementiel':'Événementiel','/croisieres':'Voyages maritimes','/devis':'Demander un devis'})[route]||'MAI Tourisme')+' | MAI Tourisme';
+  document.querySelectorAll('.site-nav>a').forEach(a=>a.classList.toggle('is-active',a.pathname===routeUrl(route)||a.getAttribute('href')==='#'+route));
+  document.querySelector('.service-menu summary').classList.toggle('is-active',['/billetterie','/voyages','/hadj-omra','/evenementiel','/croisieres'].includes(route));
+  document.querySelector('.service-menu').open=false;
+  linkRoutes();
   document.querySelector('#site-nav').classList.remove('is-open');document.querySelector('#menu-toggle').setAttribute('aria-expanded','false');
   window.scrollTo({top:0,behavior:'instant'});
-  document.querySelector('#home-search')?.addEventListener('submit',e=>{e.preventDefault();const slug=new FormData(e.currentTarget).get('destination');location.hash=slug?`#/destinations/${slug}`:'#/destinations'});
+  document.querySelector('#home-search')?.addEventListener('submit',e=>{e.preventDefault();const slug=new FormData(e.currentTarget).get('destination');navigate(slug?`/destinations/${slug}`:'/destinations')});
   document.querySelector('#flight-form')?.addEventListener('submit',e=>{e.preventDefault();const response=document.querySelector('#flight-response');response.hidden=false;response.innerHTML='<strong>Recherche en direct indisponible sur GitHub Pages.</strong><p>Cette démonstration ne contacte pas SerpApi. Pour un trajet réel, contactez l’agence.</p><a href="mailto:maitourisme@mai.cpm.ma">Écrire à l’agence ↗</a>'});
   document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{const filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(item=>item.classList.toggle('is-active',item===button));document.querySelectorAll('.catalogue-grid .destination-card').forEach((item,index)=>item.hidden=filter!=='all'&&destinations[index].type!==filter)}));
 }
-window.addEventListener('hashchange',render);render();
+window.addEventListener('popstate',render);render();
+document.addEventListener('click',event=>{const link=event.target.closest('a');if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.origin!==location.origin||!link.pathname.startsWith(basePath)||link.hash)return;event.preventDefault();navigate('/'+link.pathname.slice(basePath.length).replace(/\/$/,''))});
 document.querySelector('#menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('#site-nav');const open=nav.classList.toggle('is-open');document.querySelector('#menu-toggle').setAttribute('aria-expanded',String(open))});
 
 const scenes=[['AGADIR','destinations/agadir-kasbah.webp'],['GRENADE','destinations/grenade-alhambra.webp'],['ITALIE','destinations/italie-cinque-terre.webp']];
@@ -56,6 +68,6 @@ function finishIntro(){clearTimeout(introTimer);intro.hidden=true;document.body.
 function showScene(){document.querySelector('#intro-picture').style.backgroundImage=`url('${images+scenes[sceneIndex][1]}')`;document.querySelector('#intro-name').textContent=scenes[sceneIndex][0];document.querySelector('#intro-count').textContent=`0${sceneIndex+1} / 03`;document.querySelectorAll('.intro-progress i').forEach((item,index)=>item.classList.toggle('done',index<=sceneIndex));introTimer=setTimeout(()=>{if(sceneIndex<2){sceneIndex++;showScene()}else finishIntro()},900)}
 let seen=false;try{seen=!!sessionStorage.getItem(introStorageKey)}catch{}
 const replayIntro=new URLSearchParams(location.search).has('intro');
-if((!seen||replayIntro)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(location.hash===''||location.hash==='#/')){intro.hidden=false;document.body.classList.add('intro-open');showScene();document.querySelector('#intro-skip').focus()}
+if((!seen||replayIntro)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&currentRoute()==='/'){intro.hidden=false;document.body.classList.add('intro-open');showScene();document.querySelector('#intro-skip').focus()}
 document.querySelector('#intro-skip').addEventListener('click',finishIntro);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.hidden)finishIntro()});
