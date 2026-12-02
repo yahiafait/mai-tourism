@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10232e">
+  <meta name="description" content="Découvrez l'univers de MAI Tourisme, ses destinations et ses services de voyage.">
+  <title>MAI Tourisme — Le voyage, à votre mesure</title>
+  <link rel="icon" href="./images/logo-color.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a class="brand" href="#/" aria-label="MAI Tourisme — Accueil"><img src="./images/logo-color.png" alt="MAI Tourisme" width="174" height="49"></a>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Navigation principale">
+        <a href="#/">Accueil</a><a href="#/destinations">Destinations</a><a href="#/offres">Voyages</a><a href="#/billetterie">Billetterie</a><a href="#/presentation">L'agence</a>
+      </nav>
+      <a class="header-contact" href="#/contact">Parler à l'agence <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="site-footer">
+    <div class="wrap footer-main"><div><img src="./images/logo-white.png" alt="MAI Tourisme" width="180"><p>Des voyages pensés avec vous, du premier échange jusqu'au départ.</p></div><nav aria-label="Navigation de pied de page"><a href="#/destinations">Destinations</a><a href="#/offres">Voyages</a><a href="#/billetterie">Billetterie</a><a href="#/contact">Contact</a></nav><div><strong>MAI Tourisme</strong><p>25 bis Boulevard Rachidi<br>Casablanca, Maroc</p><a href="mailto:maitourisme@mai.cpm.ma">maitourisme@mai.cpm.ma</a></div></div>
+    <div class="wrap footer-bottom"><span>© MAI Tourisme</span><span>Aperçu visuel sur GitHub Pages</span></div>
+  </footer>
+  <div id="destination-intro" class="destination-intro" role="dialog" aria-modal="true" aria-label="Présentation des destinations" hidden>
+    <div class="intro-stage"><div class="intro-picture" id="intro-picture"></div><div class="intro-shade"></div><div class="intro-top"><img src="./images/logo-white.png" alt="MAI Tourisme" width="170"><button id="intro-skip" type="button">Passer <span aria-hidden="true">↗</span></button></div><strong id="intro-name"></strong><div class="intro-bottom"><span id="intro-count">01 / 03</span><span class="intro-progress"><i></i><i></i><i></i></span></div></div>
+  </div>
+</body>
+</html>

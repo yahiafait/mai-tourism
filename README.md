@@ -89,7 +89,7 @@ Les périodes vont de la date de début incluse à la date de fin exclue, en UTC
 
 ## Déploiement et paramètres métier
 
-Pour une présentation en ligne connectée à ce dépôt GitHub, suivre [le déploiement Render](DEPLOY_RENDER.md). Le fichier `render.yaml` crée une démonstration avec site, API et PostgreSQL ; la clé SerpApi est saisie directement dans Render.
+Pour montrer le design directement depuis ce dépôt, [GitHub Pages publie un aperçu statique](GITHUB_PAGES.md). Cette présentation utilise les images et contenus du projet ; la recherche SerpApi, les formulaires et l'administration restent réservés à l'application avec serveur.
 
 La procédure de mise en service, de sauvegarde, de restauration et de retour arrière est détaillée dans [PHASE_16_DEVOPS.md](PHASE_16_DEVOPS.md). `compose.prod.yml` prépare une pile HTTPS distincte ; aucune mise en production n'est déclenchée par ce dépôt.
 
