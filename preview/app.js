@@ -51,10 +51,11 @@ window.addEventListener('hashchange',render);render();
 document.querySelector('#menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('#site-nav');const open=nav.classList.toggle('is-open');document.querySelector('#menu-toggle').setAttribute('aria-expanded',String(open))});
 
 const scenes=[['AGADIR','destinations/agadir-kasbah.webp'],['GRENADE','destinations/grenade-alhambra.webp'],['ITALIE','destinations/italie-cinque-terre.webp']];
-const intro=document.querySelector('#destination-intro');let sceneIndex=0;let introTimer;
-function finishIntro(){clearTimeout(introTimer);intro.hidden=true;document.body.classList.remove('intro-open');try{sessionStorage.setItem('mai-intro-seen','1')}catch{}}
+const intro=document.querySelector('#destination-intro');const introStorageKey='mai-intro-seen-v2';let sceneIndex=0;let introTimer;
+function finishIntro(){clearTimeout(introTimer);intro.hidden=true;document.body.classList.remove('intro-open');try{sessionStorage.setItem(introStorageKey,'1')}catch{}}
 function showScene(){document.querySelector('#intro-picture').style.backgroundImage=`url('${images+scenes[sceneIndex][1]}')`;document.querySelector('#intro-name').textContent=scenes[sceneIndex][0];document.querySelector('#intro-count').textContent=`0${sceneIndex+1} / 03`;document.querySelectorAll('.intro-progress i').forEach((item,index)=>item.classList.toggle('done',index<=sceneIndex));introTimer=setTimeout(()=>{if(sceneIndex<2){sceneIndex++;showScene()}else finishIntro()},900)}
-let seen=false;try{seen=!!sessionStorage.getItem('mai-intro-seen')}catch{}
-if(!seen&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(location.hash===''||location.hash==='#/')){intro.hidden=false;document.body.classList.add('intro-open');showScene();document.querySelector('#intro-skip').focus()}
+let seen=false;try{seen=!!sessionStorage.getItem(introStorageKey)}catch{}
+const replayIntro=new URLSearchParams(location.search).has('intro');
+if((!seen||replayIntro)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(location.hash===''||location.hash==='#/')){intro.hidden=false;document.body.classList.add('intro-open');showScene();document.querySelector('#intro-skip').focus()}
 document.querySelector('#intro-skip').addEventListener('click',finishIntro);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.hidden)finishIntro()});
