@@ -1,0 +1,70 @@
+services:
+  - type: web
+    name: mai-tourisme-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mai-tourisme-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PUBLIC_ORIGIN
+        fromService:
+          name: mai-tourisme-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: FLIGHT_LIVE_SEARCH_ENABLED
+        value: "1"
+      - key: FLIGHT_MONTHLY_SEARCH_CAP
+        value: "100"
+      - key: DEMO_PREVIEW
+        value: "1"
+
+  - type: web
+    name: mai-tourisme-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: API_INTERNAL_ORIGIN
+        fromService:
+          name: mai-tourisme-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PUBLIC_ORIGIN
+        fromService:
+          name: mai-tourisme-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+databases:
+  - name: mai-tourisme-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: mai
+    user: mai
+    ipAllowList: []

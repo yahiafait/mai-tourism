@@ -76,7 +76,7 @@ async function publishEnglish(kind:string,entityId:string,draft:Record<string,st
 }
 
 async function populate(){
- if(process.env.PUBLIC_ORIGIN?.startsWith('https:'))throw new Error('Alimentation de démonstration désactivée en production')
+ if(process.env.PUBLIC_ORIGIN?.startsWith('https:')&&process.env.DEMO_PREVIEW!=='1')throw new Error('Alimentation de démonstration désactivée en production')
  let destinationsCreated=0,offersCreated=0,articlesCreated=0,faqsCreated=0,translationsCreated=0
  if(await publishEnglish('home','home',{
   heroTitle:'Travel with MAI Tourisme',

@@ -89,6 +89,8 @@ Les périodes vont de la date de début incluse à la date de fin exclue, en UTC
 
 ## Déploiement et paramètres métier
 
+Pour une présentation en ligne connectée à ce dépôt GitHub, suivre [le déploiement Render](DEPLOY_RENDER.md). Le fichier `render.yaml` crée une démonstration avec site, API et PostgreSQL ; la clé SerpApi est saisie directement dans Render.
+
 La procédure de mise en service, de sauvegarde, de restauration et de retour arrière est détaillée dans [PHASE_16_DEVOPS.md](PHASE_16_DEVOPS.md). `compose.prod.yml` prépare une pile HTTPS distincte ; aucune mise en production n'est déclenchée par ce dépôt.
 
 Compose publie le frontend uniquement sur l’interface locale. Pour une mise en service, placez-le derrière un reverse proxy HTTPS, définissez `PUBLIC_ORIGIN` avec l’origine HTTPS publique et configurez les secrets, SMTP et les sauvegardes PostgreSQL. Le cookie de session devient alors `Secure` et Swagger est désactivé. L’API doit rester accessible uniquement via le proxy. L’option `TRUST_PROXY=1` suppose un unique relais de confiance qui remplace l’en-tête d’adresse IP.

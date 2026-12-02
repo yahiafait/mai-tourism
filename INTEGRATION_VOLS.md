@@ -39,6 +39,8 @@ Les prix s'affichent dans **la devise réellement renvoyée**. La conversion en 
 3. Redémarrer l'API avec `docker compose up -d --force-recreate api`, puis vérifier `/api/v1/flights/status` et rechercher un aller simple sur `/billetterie`.
 4. Suivre le quota SerpApi dans son compte. Le plan gratuit annonce 250 recherches mensuelles ; le projet limite localement à 100 recherches mensuelles par défaut. SerpApi peut renvoyer une réponse mise en cache pendant une heure.
 
+En production avec `compose.prod.yml`, renseigner `SERPAPI_API_KEY` dans le fichier d'environnement privé utilisé au déploiement, puis définir `FLIGHT_LIVE_SEARCH_ENABLED=1`. Garder `FLIGHT_MONTHLY_SEARCH_CAP=100` ou choisir une limite adaptée au quota souscrit. Le fichier `.env.production.example` est un modèle sans clé ; ne jamais y inscrire un secret réel. Après redémarrage de l'API, vérifier `/api/v1/flights/status` et effectuer une recherche sur `/billetterie`.
+
 ### Offres Duffel réévaluables
 
 1. Créer un compte auprès de [Duffel](https://duffel.com/docs/guides/getting-started-with-the-dashboard) et examiner avec l'agence les conditions commerciales, la couverture souhaitée et les coûts.
