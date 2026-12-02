@@ -1,6 +1,6 @@
 import {BadGatewayException,BadRequestException,HttpException,Injectable,ServiceUnavailableException} from '@nestjs/common'
 import {db} from '../../common/runtime'
-import {createHash} from 'node:crypto'
+import {createHash,createHmac} from 'node:crypto'
 
 export type FlightCriteria={origin:string;destination:string;departureDate:string;returnDate?:string;adults:number;childAges:number[];infantAges:number[];cabin:'economy'|'premium_economy'|'business'|'first';directOnly:boolean}
 export type FlightSegment={flightNumber:string|null;operatingCarrier:string|null;origin:string;destination:string;departure:string;arrival:string;duration:string|null;baggage:string|null}
@@ -89,26 +89,39 @@ export class FlightsService {
     return {...this.status(),today,sevenDays,thisMonth,providerCalls,requests,monthlyCap:this.monthlyCap(),topRoutes:routes.map(route=>({origin:route.origin,destination:route.destination,count:route._count._all}))}
   }
   private monthlyCap(){const value=Number(process.env.FLIGHT_MONTHLY_SEARCH_CAP||100);return Number.isInteger(value)&&value>0&&value<=10000?value:100}
-  private async log(input:FlightCriteria,provider:string,resultCount:number,cached:boolean,error=false){await db.flightSearch.create({data:{origin:input.origin,destination:input.destination,departureDate:input.departureDate,returnDate:input.returnDate,passengers:input.adults+input.childAges.length+input.infantAges.length,cabin:input.cabin,provider,resultCount,cached,error}})}
+  private async log(input:FlightCriteria,provider:string,resultCount:number,cached:boolean,visitorHash:string){await db.flightSearch.create({data:{origin:input.origin,destination:input.destination,departureDate:input.departureDate,returnDate:input.returnDate,passengers:input.adults+input.childAges.length+input.infantAges.length,cabin:input.cabin,provider,resultCount,cached,visitorHash}})}
+  private async reserve(input:FlightCriteria,visitorHash:string,provider:string){
+    return db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(20261202::bigint)`
+      const now=new Date(),monthStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1))
+      const monthly=await tx.flightSearch.count({where:{createdAt:{gte:monthStart},cached:false}})
+      if(monthly>=this.monthlyCap())throw new HttpException('Plafond mensuel de recherches atteint',429)
+      const daily=await tx.flightSearch.count({where:{visitorHash,createdAt:{gte:new Date(now.getTime()-86400000)},cached:false}})
+      const visitorMonthly=await tx.flightSearch.count({where:{visitorHash,createdAt:{gte:monthStart},cached:false}})
+      if(daily>=5||visitorMonthly>=15)throw new HttpException('Limite de recherches atteinte. Réessayez plus tard ou contactez un conseiller.',429)
+      return tx.flightSearch.create({data:{origin:input.origin,destination:input.destination,departureDate:input.departureDate,returnDate:input.returnDate,passengers:input.adults+input.childAges.length+input.infantAges.length,cabin:input.cabin,provider,resultCount:0,cached:false,visitorHash}})
+    })
+  }
   validate(input:FlightCriteria){
     if(!/^[A-Z]{3}$/.test(input.origin)||!/^[A-Z]{3}$/.test(input.destination)||input.origin===input.destination||!isoDate(input.departureDate)||input.departureDate<new Date().toISOString().slice(0,10)||input.returnDate&&(!isoDate(input.returnDate)||input.returnDate<input.departureDate)||!Number.isInteger(input.adults)||input.adults<1||input.adults>9||!Array.isArray(input.childAges)||!Array.isArray(input.infantAges)||input.childAges.some(age=>!Number.isInteger(age)||age<2||age>17)||input.infantAges.some(age=>!Number.isInteger(age)||age<0||age>1)||input.adults+input.childAges.length+input.infantAges.length>9||input.infantAges.length>input.adults||!['economy','premium_economy','business','first'].includes(input.cabin)||typeof input.directOnly!=='boolean')throw new BadRequestException('Critères de recherche invalides')
   }
-  async search(input:FlightCriteria){
+  async search(input:FlightCriteria,visitorId='unknown'){
     this.validate(input)
+    const visitorHash=createHmac('sha256',process.env.JWT_SECRET!).update(visitorId).digest('hex')
     const active=this.suppliers.filter(supplier=>supplier.enabled())
     if(!active.length)throw new ServiceUnavailableException('Recherche de vols en direct non configurée ; utilisez le formulaire de demande')
     const key=JSON.stringify(input),cached=this.cache.get(key),now=Date.now()
-    if(cached&&cached.expires>now){const offers=cached.offers.filter(offer=>Date.parse(offer.expiresAt)>now);await this.log(input,'cache',offers.length,true);return {offers,cached:true}}
-    const month=new Date(),monthStart=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1))
-    if(await db.flightSearch.count({where:{createdAt:{gte:monthStart},cached:false}})>=this.monthlyCap())throw new HttpException('Plafond mensuel de recherches atteint',429)
+    if(cached&&cached.expires>now){const offers=cached.offers.filter(offer=>Date.parse(offer.expiresAt)>now);await this.log(input,'cache',offers.length,true,visitorHash);return {offers,cached:true}}
+    const provider=active.map(item=>item.name).join(',')
+    const reservation=await this.reserve(input,visitorHash,provider)
     const responses=await Promise.allSettled(active.map(supplier=>supplier.search(input)))
-    if(responses.every(response=>response.status==='rejected')){await this.log(input,active.map(item=>item.name).join(','),0,false,true);throw (responses[0] as PromiseRejectedResult).reason}
+    if(responses.every(response=>response.status==='rejected')){await db.flightSearch.update({where:{id:reservation.id},data:{error:true}});throw (responses[0] as PromiseRejectedResult).reason}
     const unique=new Map<string,FlightOffer>()
     for(const response of responses)if(response.status==='fulfilled')for(const offer of response.value)unique.set(offer.provider+':'+offer.id,offer)
     const offers=[...unique.values()].sort((a,b)=>a.totalAmount-b.totalAmount)
     if(this.cache.size>100)this.cache.clear()
     this.cache.set(key,{offers,expires:now+60000})
-    await this.log(input,active.map(item=>item.name).join(','),offers.length,false)
+    await db.flightSearch.update({where:{id:reservation.id},data:{resultCount:offers.length}})
     return {offers,cached:false}
   }
   async offer(id:string){if(!/^off_[A-Za-z0-9]+$/.test(id))throw new BadRequestException('Identifiant d’offre invalide');const supplier=this.suppliers.find(item=>item.name==='duffel'&&item.enabled());if(!supplier)throw new ServiceUnavailableException('Recherche de vols en direct non configurée');return supplier.offer(id)}

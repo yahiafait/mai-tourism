@@ -18,6 +18,7 @@ export class PublicContentController {
   @Get('articles') articles(@Headers('accept-language') language?:string) {return this.service.articles(requestedLocale(language))}
   @Get('articles/:slug') async article(@Param('slug') slug:string,@Headers('accept-language') language?:string) {return this.service.article(slug,requestedLocale(language))}
   @Post('newsletter') async newsletter(@Body() body:NewsletterSignup) {return this.service.newsletter(body)}
+  @Post('newsletter/confirm') async confirmNewsletter(@Body() body:Token) {return this.service.confirmNewsletter(body)}
   @Post('newsletter/unsubscribe') async unsubscribe(@Body() body:Token) {return this.service.unsubscribe(body)}
 }
 

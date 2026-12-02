@@ -26,6 +26,8 @@ Les comptes du seed sont `admin@example.test`, `agent@example.test` et `client@e
 
 En local, Docker démarre Mailpit et configure l’API pour déposer les e-mails dans la boîte de test sur le port 8025. Après une inscription, ouvrez le message de vérification et suivez son lien, puis connectez-vous. Une nouvelle inscription avec les mêmes identifiants renvoie un lien si le compte n’a pas encore été vérifié. Pour envoyer les e-mails vers de vraies adresses, définissez `SMTP_URL` et `MAIL_FROM` dans `.env` ; les liens utilisent `PREVIEW_ORIGIN` s’il est renseigné, sinon `PUBLIC_ORIGIN`. Sans SMTP, les nouveaux comptes restent en attente de vérification.
 
+La newsletter suit aussi une confirmation par e-mail : l’adresse n’apparaît dans la liste des abonnés qu’après validation du lien reçu. Un second message remet le lien personnel de désinscription. Si SMTP n’est pas configuré, l’inscription à la newsletter est temporairement indisponible.
+
 ### Prévisualisation avec ngrok
 
 Avec le site local démarré, lancez `ngrok http 8080` et partagez l’URL HTTPS affichée. L’ordinateur, Docker et ngrok doivent rester allumés pour que le lien fonctionne. Renseignez l’origine HTTPS exacte dans `PREVIEW_ORIGIN` du fichier `.env`, puis appliquez-la avec `docker compose up -d --force-recreate api` pour que les formulaires et les liens de validation fonctionnent depuis ngrok. Le formulaire **Contact** permet de recueillir les remarques dans le back-office. La boîte Mailpit sur le port 8025 reste locale et n’est pas exposée par le tunnel du site.

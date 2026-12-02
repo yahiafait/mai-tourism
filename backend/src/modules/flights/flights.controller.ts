@@ -2,6 +2,7 @@ import {Body,Controller,Get,Module,Param,Post,Req,UseGuards} from '@nestjs/commo
 import {ArrayMaxSize,IsArray,IsBoolean,IsIn,IsInt,IsOptional,IsString,Matches,Max,Min} from 'class-validator'
 import {FlightsService} from './flights.service'
 import {SessionGuard,admin,type SessionRequest} from '../../common/runtime'
+import type {Request} from 'express'
 
 class FlightSearchDto {
   @Matches(/^[A-Z]{3}$/) origin!:string
@@ -19,7 +20,7 @@ class FlightSearchDto {
 export class FlightsController {
   constructor(private readonly flights:FlightsService){}
   @Get('status') status(){return this.flights.status()}
-  @Post('search') search(@Body() criteria:FlightSearchDto){return this.flights.search(criteria)}
+  @Post('search') search(@Body() criteria:FlightSearchDto,@Req() request:Request){return this.flights.search(criteria,request.ip||request.socket.remoteAddress||'unknown')}
   @Get('offers/:id') offer(@Param('id') id:string){return this.flights.offer(id)}
 }
 

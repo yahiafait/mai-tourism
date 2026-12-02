@@ -25,23 +25,33 @@ export function NewsletterForm() {
  const {t}=useLocale()
  const [email,setEmail]=useState('')
  const [consent,setConsent]=useState(false)
- const [unsubscribeToken,setUnsubscribeToken]=useState('')
- useEffect(()=>{try{setUnsubscribeToken(localStorage.getItem(storageKey)||'')}catch{}},[])
+ const [previousToken,setPreviousToken]=useState('')
+ useEffect(()=>{try{setPreviousToken(localStorage.getItem(storageKey)||'')}catch{}},[])
  const mutation=useMutation({mutationFn:async()=>{
-  const response=await api.post<{unsubscribeToken:string}>('/newsletter',{email:email.trim(),consent})
+  const response=await api.post<{ok:boolean}>('/newsletter',{email:email.trim(),consent})
   return response.data
- },onSuccess:data=>{
-  setUnsubscribeToken(data.unsubscribeToken)
-  try{localStorage.setItem(storageKey,data.unsubscribeToken)}catch{}
+ },onSuccess:()=>{
   setConsent(false)
  }})
  return <form className="newsletter-form" onSubmit={event=>{event.preventDefault();mutation.mutate()}}>
   <div className="newsletter-fields"><label>{t('newsletterEmail')}<input required type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com"/></label><button className="btn" disabled={mutation.isPending||!consent}>{mutation.isPending?t('newsletterRegistering'):t('newsletterRegister')}</button></div>
   <label className="check newsletter-consent"><input type="checkbox" required checked={consent} onChange={event=>setConsent(event.target.checked)}/><span>{t('newsletterConsent')}</span></label>
   {mutation.isSuccess&&<p className="success" role="status">{t('newsletterSuccess')}</p>}
-  {unsubscribeToken&&<Link className="textlink" to={'/newsletter/desinscription?token='+unsubscribeToken}>{t('unsubscribe')}</Link>}
+  {previousToken&&<Link className="textlink" to={'/newsletter/desinscription?token='+previousToken}>{t('unsubscribe')}</Link>}
   <Message error={mutation.error}/>
  </form>
+}
+
+export function NewsletterConfirm() {
+ const {t}=useLocale()
+ const [params]=useSearchParams()
+ const token=params.get('token')||''
+ const mutation=useMutation({mutationFn:()=>api.post('/newsletter/confirm',{token})})
+ return <section className="wrap section unsubscribe"><h1>{t('newsletterConfirmTitle')}</h1><p>{t('newsletterConfirmText')}</p>
+  {/^[a-f0-9]{64}$/.test(token)?<button className="btn" disabled={mutation.isPending||mutation.isSuccess} onClick={()=>mutation.mutate()}>{t('newsletterConfirmAction')}</button>:<p className="notice" role="alert">{t('newsletterConfirmInvalid')}</p>}
+  {mutation.isSuccess&&<p className="success" role="status">{t('newsletterConfirmSuccess')}</p>}
+  <Message error={mutation.error}/>
+ </section>
 }
 
 export function NewsletterUnsubscribe() {

@@ -213,10 +213,12 @@ model FlightSearch {
   passengers Int
   cabin String
   provider String
+  visitorHash String?
   resultCount Int @default(0)
   cached Boolean @default(false)
   error Boolean @default(false)
   @@index([createdAt])
+  @@index([visitorHash,createdAt])
   @@index([origin,destination])
 }
 
@@ -319,6 +321,14 @@ model NewsletterSubscriber {
   consentedAt DateTime?
   unsubscribeHash String? @unique
   source String @default("home")
+}
+
+model NewsletterSignupChallenge {
+  hash String @id
+  email String @unique
+  expires DateTime
+  createdAt DateTime @default(now())
+  @@index([expires])
 }
 model AuditLog {
   id String @id @default(uuid())

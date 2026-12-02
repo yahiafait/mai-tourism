@@ -30,9 +30,11 @@ export class EmailWorker implements OnModuleInit,OnModuleDestroy {
    const jobs=await db.emailDelivery.findMany({where:due,orderBy:{createdAt:'asc'},take:10})
    const transport=nodemailer.createTransport(process.env.SMTP_URL)
    for(const job of jobs){
-    if(job.eventKey.startsWith('auth:')){
+    if(job.eventKey.startsWith('auth:')||job.eventKey.startsWith('newsletter:confirm:')){
      const hash=job.eventKey.split(':')[2]
-     const challenge=hash?await db.challenge.findUnique({where:{hash},select:{expires:true}}):null
+     const challenge=hash?(job.eventKey.startsWith('auth:')
+       ?await db.challenge.findUnique({where:{hash},select:{expires:true}})
+       :await db.newsletterSignupChallenge.findUnique({where:{hash},select:{expires:true}})):null
      if(!challenge||challenge.expires<=now){
       await db.emailDelivery.updateMany({where:{id:job.id,...due},data:{status:'FAILED',lockedUntil:null,lastError:'EXPIRED_LINK'}})
       continue

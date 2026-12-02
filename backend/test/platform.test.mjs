@@ -377,23 +377,38 @@ test('la recherche exclut une offre sans assez de places restantes',async()=>{
  }
 })
 
-test('la newsletter exige le consentement et permet la désinscription',async()=>{
+test('la newsletter confirme l’adresse avant inscription et garde le lien de désinscription privé',async()=>{
+ const db=new PrismaClient()
  const email='newsletter-'+Date.now()+'@example.test'
- assert.equal((await request('/newsletter',{body:{email,consent:false}})).status,400)
- const first=await request('/newsletter',{body:{email,consent:true}})
- assert.equal(first.status,201)
- const {unsubscribeToken}=await first.json()
- assert.match(unsubscribeToken,/^[a-f0-9]{64}$/)
- const duplicate=await request('/newsletter',{body:{email,consent:true}})
- assert.equal(duplicate.status,201)
- const {unsubscribeToken:currentToken}=await duplicate.json()
- const admin=await login('admin@example.test',adminPassword)
- const list=await (await request('/admin/newsletter',{token:admin.accessToken})).json()
- assert.equal(list.filter(row=>row.email===email).length,1)
- assert.equal((await request('/newsletter/unsubscribe',{body:{token:unsubscribeToken}})).status,201)
- assert.equal((await request('/newsletter/unsubscribe',{body:{token:currentToken}})).status,201)
- const after=await (await request('/admin/newsletter',{token:admin.accessToken})).json()
- assert.equal(after.some(row=>row.email===email),false)
+ try {
+  assert.equal((await request('/newsletter',{body:{email,consent:false}})).status,400)
+  const first=await request('/newsletter',{body:{email,consent:true}})
+  assert.equal(first.status,201)
+  assert.deepEqual(await first.json(),{ok:true})
+  const admin=await login('admin@example.test',adminPassword)
+  const before=await (await request('/admin/newsletter',{token:admin.accessToken})).json()
+  assert.equal(before.some(row=>row.email===email),false)
+  const pending=await db.newsletterSignupChallenge.findUniqueOrThrow({where:{email}})
+  const confirmation=await db.emailDelivery.findUniqueOrThrow({where:{eventKey:'newsletter:confirm:'+pending.hash}})
+  const confirmToken=new URL(openEmail(confirmation.body).match(/https?:\/\/\S+/)[0]).searchParams.get('token')
+  assert.match(confirmToken,/^[a-f0-9]{64}$/)
+  assert.equal((await request('/newsletter',{body:{email,consent:true}})).status,201)
+  assert.equal((await db.newsletterSignupChallenge.findUniqueOrThrow({where:{email}})).hash,pending.hash)
+  assert.equal((await request('/newsletter/confirm',{body:{token:confirmToken}})).status,201)
+  assert.equal((await request('/newsletter/confirm',{body:{token:confirmToken}})).status,400)
+  const list=await (await request('/admin/newsletter',{token:admin.accessToken})).json()
+  assert.equal(list.filter(row=>row.email===email).length,1)
+  const welcome=await db.emailDelivery.findUniqueOrThrow({where:{eventKey:'newsletter:welcome:'+pending.hash}})
+  const unsubscribeToken=new URL(openEmail(welcome.body).match(/https?:\/\/\S+/)[0]).searchParams.get('token')
+  assert.match(unsubscribeToken,/^[a-f0-9]{64}$/)
+  assert.equal((await request('/newsletter',{body:{email,consent:true}})).status,201)
+  assert.equal((await request('/newsletter/unsubscribe',{body:{token:unsubscribeToken}})).status,201)
+  assert.equal(await db.newsletterSubscriber.count({where:{email}}),0)
+ } finally {
+  await db.newsletterSignupChallenge.deleteMany({where:{email}})
+  await db.newsletterSubscriber.deleteMany({where:{email}})
+  await db.$disconnect()
+ }
 })
 
 test('le budget de recherche utilise le prix remisé affiché',async()=>{

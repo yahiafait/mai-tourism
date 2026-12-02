@@ -16,6 +16,7 @@ const Home=lazy(()=>import('../screens/Home').then(module=>({default:module.Home
 const DestinationCatalogue=lazy(()=>import('../components/destinations').then(module=>({default:module.DestinationCatalogue})))
 const DestinationDetail=lazy(()=>import('../components/destinations').then(module=>({default:module.DestinationDetail})))
 const NewsletterUnsubscribe=lazy(()=>import('../components/home').then(module=>({default:module.NewsletterUnsubscribe})))
+const NewsletterConfirm=lazy(()=>import('../components/home').then(module=>({default:module.NewsletterConfirm})))
 const Catalogue=lazy(()=>import('../screens/Catalogue').then(module=>({default:module.Catalogue})))
 const Detail=lazy(()=>import('../screens/Catalogue').then(module=>({default:module.Detail})))
 const Presentation=lazy(()=>import('../screens/Service').then(module=>({default:module.Presentation})))
@@ -68,7 +69,7 @@ export function Layout() {
  <Route path="/croisieres" element={<Cruises/>}/><Route path="/croisieres/:slug" element={<CruiseDetail/>}/>
  <Route path="/devis" element={<Service title="Demander un devis"/>}/><Route path="/contact" element={<Service title="Contact"/>}/>
  <Route path="/espace-client" element={<Account/>}/><Route path="/verification" element={<Account mode="verify-email"/>}/><Route path="/reinitialiser" element={<Account mode="reset-password"/>}/>
-  <Route path="/newsletter/desinscription" element={<NewsletterUnsubscribe/>}/>
+  <Route path="/newsletter/confirmation" element={<NewsletterConfirm/>}/><Route path="/newsletter/desinscription" element={<NewsletterUnsubscribe/>}/>
  <Route path="/admin/*" element={<Suspense fallback={<Busy/>}><Admin/></Suspense>}/>
  <Route path="*" element={<Intro label="404" title={t('notFound')} text={t('notFoundText')}/>}/>
  </Routes></Suspense></main>

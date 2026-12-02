@@ -13,7 +13,7 @@ export class Submission extends Email {
   @ApiPropertyOptional() @IsOptional() @IsUUID() packageId?: string
   @ApiPropertyOptional() @IsOptional() @IsUUID() departureId?: string
   @ApiPropertyOptional() @IsOptional() @IsUUID() cruiseId?: string
-  @ApiPropertyOptional({type:'object'}) @IsOptional() @IsObject() details?: Prisma.InputJsonObject
+  @ApiPropertyOptional({type:'object',additionalProperties:true}) @IsOptional() @IsObject() details?: Prisma.InputJsonObject
   @ApiPropertyOptional() @IsOptional() @IsBoolean() consent?: boolean
   @ApiPropertyOptional() @IsOptional() @IsString() website?: string
 }
